@@ -5,7 +5,7 @@
 Raw PLC signals from a real 3.2 t Konecranes overhead crane go into PostgreSQL. SQL turns them into
 business events (transports between two load stations), engineering KPIs (sway, hoist torque,
 load spectrum) and data quality checks. A FastAPI service exposes everything over a documented REST API
-that a dashboard, an MES or a Tulip HTTP connector can call.
+that a dashboard, an MES or any other system can call.
 
 ```
  crane PLC log (4 Hz, 31,303 samples)
@@ -14,7 +14,7 @@ that a dashboard, an MES or a Tulip HTTP connector can call.
  PostgreSQL ── telemetry ──► transports (materialized view, gaps and islands)
           │                 └► KPI queries in /sql (window functions, regression, FILTER)
           ▼
- FastAPI /v1/...  ──►  Swagger UI, dashboards, Tulip HTTP connector
+ FastAPI /v1/...  ──►  Swagger UI, dashboards, other systems
 ```
 
 ## The data (real, not generated)
@@ -151,23 +151,47 @@ torque rises with load, the data quality check finds the glitch). GitHub Actions
 
 ## Run it
 
-With Docker:
+Requirements: Python 3.11 or newer and PostgreSQL 16 running locally.
+
+1. Create the database (in psql or pgAdmin):
 
 ```
-docker compose up --build
+CREATE DATABASE crane_ops;
 ```
 
-Then open http://localhost:8000/docs (API key for write endpoints: `devkey`).
+2. Tell the code where the database is. Replace `yourpassword` with your postgres password.
 
-Without Docker (PostgreSQL 16 running locally, database `crane_ops` created):
+Windows PowerShell:
+
+```
+$env:DATABASE_URL = "postgresql://postgres:yourpassword@localhost:5432/crane_ops"
+$env:ADMIN_DATABASE_URL = "postgresql://postgres:yourpassword@localhost:5432/postgres"
+```
+
+Linux or macOS:
+
+```
+export DATABASE_URL="postgresql://postgres:yourpassword@localhost:5432/crane_ops"
+export ADMIN_DATABASE_URL="postgresql://postgres:yourpassword@localhost:5432/postgres"
+```
+
+3. Install, load the real data and start the API:
 
 ```
 pip install -r requirements.txt
 python db/load_data.py
 uvicorn app.main:app
+```
+
+Then open http://localhost:8000/docs. The API key for write endpoints is `devkey`
+(change it by setting the environment variable `CRANE_API_KEY`).
+
+4. Optional:
+
+```
 python scripts/run_queries.py        # regenerate docs/results.md
 python scripts/benchmark_index.py    # regenerate the performance table
-python -m pytest                     # needs ADMIN_DATABASE_URL, see tests/conftest.py
+python -m pytest                     # builds a separate test database crane_ops_test
 ```
 
 ## Repository layout
@@ -190,7 +214,7 @@ docs/        generated query results
 
 ## Next steps
 
-* Connect the API to a Tulip app through an HTTP connector (operator logs faults, dashboard shows sway KPIs).
+* Build a small dashboard on top of the API that shows the sway KPIs and lets an operator log faults.
 * Add a simulated fleet extension, clearly labelled, that replays these real cycles over a year to track design life usage.
 
 ## Credits
