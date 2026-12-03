@@ -1,0 +1,8 @@
+Cycle1: load: 0kg, sway control: on
+Cycle2: load: 0kg, sway control: off
+Cycle3: load: 120kg, sway control: on
+Cycle4: load: 120kg, sway control: off
+Cycle5: load: 500kg, sway control: on
+Cycle6: load: 500kg, sway control: off
+Cycle7: load: 1000kg, sway control: on
+Cycle8: load: 1000kg, sway control: off
